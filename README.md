@@ -1,7 +1,11 @@
 # My Python App
 
 ## Overview
-My Python App is a simple application designed to demonstrate the structure and functionality of a Python project. It includes a main application file, models, utility functions, and unit tests to ensure the application behaves as expected.
+SmartStudy AI is a websit that helps students learn smarter by turning their notes into interactive quizzes.
+Users can upload study files, extract text using OCR, and generate personalized quizzes powered by AI.
+Used Supabase, and AI integration for seamless studying.
+
+
 
 ## Installation
 To install the required dependencies, run the following command:
