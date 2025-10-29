@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Attempt Details - SmartStudy AI{% endblock %}
+
+{% block content %}
+<div class="p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center gap-4 mb-4">
+                <a href="/history" class="text-blue-500 hover:text-blue-600">
+                    ← Back to History
+                </a>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">📊 {{ quiz_title }}</h1>
+            <div class="flex items-center gap-6 text-gray-600">
+                <span>📅 {{ attempt.attempt_date[:10] if attempt.attempt_date else 'Unknown date' }}</span>
+                <span class="text-2xl font-bold 
+                    {% if attempt.score >= 90 %}text-green-600
+                    {% elif attempt.score >= 70 %}text-blue-600
+                    {% elif attempt.score >= 50 %}text-yellow-600
+                    {% else %}text-red-600{% endif %}">
+                    {{ attempt.score }}% Score
+                </span>
+            </div>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">📈 Results Summary</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center p-4 bg-blue-50 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-600">{{ question_results|length }}</div>
+                    <div class="text-blue-600 text-sm">Total Questions</div>
+                </div>
+                <div class="text-center p-4 bg-green-50 rounded-lg">
+                    <div class="text-2xl font-bold text-green-600">
+                        {% set correct_count = question_results | selectattr('is_correct', 'equalto', true) | list | length %}
+                        {{ correct_count }}
+                    </div>
+                    <div class="text-green-600 text-sm">Correct Answers</div>
+                </div>
+                <div class="text-center p-4 bg-red-50 rounded-lg">
+                    <div class="text-2xl font-bold text-red-600">
+                        {% set incorrect_count = question_results | selectattr('is_correct', 'equalto', false) | list | length %}
+                        {{ incorrect_count }}
+                    </div>
+                    <div class="text-red-600 text-sm">Incorrect Answers</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Question Results -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">📝 Question-by-Question Review</h2>
+            
+            <div class="space-y-6">
+                {% for result in question_results %}
+                {% set loop_index = loop.index %}
+                <div class="border {% if result.is_correct %}border-green-200 bg-green-50{% else %}border-red-200 bg-red-50{% endif %} rounded-lg p-6">
+                    <div class="flex items-start gap-4">
+                        <!-- Status Icon -->
+                        <div class="text-2xl mt-1">
+                            {% if result.is_correct %}✅{% else %}❌{% endif %}
+                        </div>
+                        
+                        <!-- Question Content -->
+                        <div class="flex-1">
+                            <h3 class="font-semibold text-gray-800 mb-4">
+                                Question {{ loop_index }}: {{ result.question_text }}
+                            </h3>
+                            
+                            <!-- Answer Details -->
+                            <div class="space-y-3">
+                                <!-- Your Answer -->
+                                <div class="flex items-center gap-2">
+                                    <span class="text-gray-600 font-medium">Your Answer:</span>
+                                    {% if result.user_answer %}
+                                        <span class="{% if result.is_correct %}text-green-600{% else %}text-red-600{% endif %} font-medium">
+                                            {{ result.user_answer }}. {{ result.choices[result.user_answer] }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-red-600 font-medium">Not answered</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Correct Answer (only show if incorrect) -->
+                                {% if not result.is_correct %}
+                                <div class="flex items-center gap-2">
+                                    <span class="text-gray-600 font-medium">Correct Answer:</span>
+                                    <span class="text-green-600 font-medium">
+                                        {{ result.correct_answer }}. {{ result.choices[result.correct_answer] }}
+                                    </span>
+                                </div>
+                                {% endif %}
+                                
+                                <!-- All Choices (for reference) -->
+                                <div class="mt-4">
+                                    <span class="text-gray-600 font-medium text-sm">All choices:</span>
+                                    <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                                        {% for choice_key, choice_value in result.choices.items() %}
+                                        <div class="flex items-center p-2 rounded 
+                                            {% if choice_key == result.correct_answer %}bg-green-100 text-green-800
+                                            {% elif choice_key == result.user_answer and not result.is_correct %}bg-red-100 text-red-800
+                                            {% else %}bg-gray-100 text-gray-600{% endif %}">
+                                            <span class="font-medium mr-2">{{ choice_key }}.</span>
+                                            <span>{{ choice_value }}</span>
+                                            {% if choice_key == result.correct_answer %}
+                                                <span class="ml-auto text-green-600">✓</span>
+                                            {% elif choice_key == result.user_answer and not result.is_correct %}
+                                                <span class="ml-auto text-red-600">✗</span>
+                                            {% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-8 flex gap-4 justify-center">
+            <a href="/take-quiz/{{ attempt.quiz_id }}" 
+               class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors inline-flex items-center gap-2">
+                🔄 Retake This Quiz
+            </a>
+            <a href="/quiz" 
+               class="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition-colors inline-flex items-center gap-2">
+                🎯 Generate New Quiz
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

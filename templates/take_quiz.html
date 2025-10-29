@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Take Quiz - SmartStudy AI{% endblock %}
+
+{% block content %}
+<div class="p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Quiz Header -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="text-green-600">
+                            <i data-lucide="brain-circuit" class="w-8 h-8"></i>
+                        </div>
+                        <h1 class="text-3xl font-bold text-gray-800">{{ quiz.title }}</h1>
+                    </div>
+                    <p class="text-gray-600">{{ quiz.total_questions }} questions</p>
+                </div>
+                <div class="text-right">
+                    <div class="bg-blue-100 px-4 py-2 rounded-lg">
+                        <div class="text-sm text-blue-600">Question</div>
+                        <div class="text-xl font-bold text-blue-800">
+                            <span id="currentQuestion">1</span> / {{ questions|length }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <div id="quizContainer">
+                {% for question in questions %}
+                <div class="question-slide {% if loop.index == 1 %}active{% else %}hidden{% endif %}" 
+                     data-question="{{ loop.index }}">
+                    
+                    <!-- Question -->
+                    <div class="mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800 mb-4">
+                            Question {{ loop.index }}: {{ question.question_text }}
+                        </h2>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="space-y-3 mb-8">
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                            <input type="radio" name="question_{{ question.id }}" value="A" class="mr-3">
+                            <span class="font-medium text-blue-600 mr-2">A.</span>
+                            <span>{{ question.option_a }}</span>
+                        </label>
+                        
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                            <input type="radio" name="question_{{ question.id }}" value="B" class="mr-3">
+                            <span class="font-medium text-blue-600 mr-2">B.</span>
+                            <span>{{ question.option_b }}</span>
+                        </label>
+                        
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                            <input type="radio" name="question_{{ question.id }}" value="C" class="mr-3">
+                            <span class="font-medium text-blue-600 mr-2">C.</span>
+                            <span>{{ question.option_c }}</span>
+                        </label>
+                        
+                        <label class="flex items-center p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                            <input type="radio" name="question_{{ question.id }}" value="D" class="mr-3">
+                            <span class="font-medium text-blue-600 mr-2">D.</span>
+                            <span>{{ question.option_d }}</span>
+                        </label>
+                    </div>
+
+                    <!-- Navigation -->
+                    <div class="flex justify-between">
+                        <button onclick="previousQuestion()" 
+                                class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                                {% if loop.index == 1 %}style="visibility: hidden;"{% endif %}>
+                            Previous
+                        </button>
+                        
+                        {% if loop.index == questions|length %}
+                        <button onclick="submitQuiz()" 
+                                class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors">
+                            Submit Quiz
+                        </button>
+                        {% else %}
+                        <button onclick="nextQuestion()" 
+                                class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                            Next
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Results Modal -->
+        <div id="resultsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white rounded-xl p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+                <div class="text-center mb-6">
+                    <div class="text-4xl mb-4">🎉</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Quiz Complete!</h3>
+                    <p class="text-gray-600 mb-4">Your Score:</p>
+                    <div class="text-3xl font-bold text-blue-600 mb-2">
+                        <span id="scoreDisplay">0</span>%
+                    </div>
+                    <div class="text-sm text-gray-600 mb-6">
+                        <span id="correctCount">0</span> out of <span id="totalCount">0</span> questions correct
+                    </div>
+                </div>
+
+                <!-- Detailed Results -->
+                <div id="detailedResults" class="mb-6">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="text-purple-600">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                        </div>
+                        <h4 class="text-lg font-semibold text-gray-800">Question Breakdown:</h4>
+                    </div>
+                    <div id="questionResults" class="space-y-4">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="retakeQuiz()" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                        Retake Quiz
+                    </button>
+                    <button onclick="goToQuizzes()" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">
+                        Back to Quizzes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentQuestionIndex = 1;
+const totalQuestions = parseInt('{{ questions|length }}');
+const quizId = '{{ quiz.id }}';
+const answers = {};
+
+function showQuestion(questionNumber) {
+    // Hide all questions
+    document.querySelectorAll('.question-slide').forEach(slide => {
+        slide.classList.add('hidden');
+        slide.classList.remove('active');
+    });
+    
+    // Show current question
+    const currentSlide = document.querySelector(`[data-question="${questionNumber}"]`);
+    if (currentSlide) {
+        currentSlide.classList.remove('hidden');
+        currentSlide.classList.add('active');
+    }
+    
+    // Update question counter
+    document.getElementById('currentQuestion').textContent = questionNumber;
+    currentQuestionIndex = questionNumber;
+}
+
+function nextQuestion() {
+    if (currentQuestionIndex < totalQuestions) {
+        showQuestion(currentQuestionIndex + 1);
+    }
+}
+
+function previousQuestion() {
+    if (currentQuestionIndex > 1) {
+        showQuestion(currentQuestionIndex - 1);
+    }
+}
+
+function collectAnswers() {
+    const formData = {};
+    document.querySelectorAll('input[type="radio"]:checked').forEach(input => {
+        const questionId = input.name.replace('question_', '');
+        formData[questionId] = input.value;
+    });
+    return formData;
+}
+
+async function submitQuiz() {
+    const answers = collectAnswers();
+    
+    // Check if all questions are answered
+    const answeredCount = Object.keys(answers).length;
+    if (answeredCount < totalQuestions) {
+        if (!confirm(`You have only answered ${answeredCount} out of ${totalQuestions} questions. Submit anyway?`)) {
+            return;
+        }
+    }
+    
+    try {
+        const response = await fetch('/api/submit-quiz', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                quiz_id: quizId,
+                answers: answers
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Show results
+            const score = Math.round((data.correct_answers / totalQuestions) * 100);
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('correctCount').textContent = data.correct_answers;
+            document.getElementById('totalCount').textContent = data.total_questions;
+            
+            // Show detailed results
+            showDetailedResults(data.detailed_results || []);
+            
+            document.getElementById('resultsModal').classList.remove('hidden');
+            document.getElementById('resultsModal').classList.add('flex');
+        } else {
+            SmartStudyAI.showNotification(data.error || 'Failed to submit quiz', 'error');
+        }
+    } catch (error) {
+        console.error('Error submitting quiz:', error);
+        SmartStudyAI.showNotification('Failed to submit quiz. Please try again.', 'error');
+    }
+}
+
+function showDetailedResults(results) {
+    const resultsContainer = document.getElementById('questionResults');
+    resultsContainer.innerHTML = '';
+    
+    results.forEach((result, index) => {
+        const isCorrect = result.is_correct;
+        const statusIcon = isCorrect ? 
+            '<i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>' : 
+            '<i data-lucide="x-circle" class="w-5 h-5 text-red-500"></i>';
+        const statusColor = isCorrect ? 'text-green-600' : 'text-red-600';
+        const borderColor = isCorrect ? 'border-green-200' : 'border-red-200';
+        const bgColor = isCorrect ? 'bg-green-50' : 'bg-red-50';
+        
+        const resultHTML = `
+            <div class="border ${borderColor} ${bgColor} rounded-lg p-4">
+                <div class="flex items-start gap-3">
+                    <div class="text-xl">${statusIcon}</div>
+                    <div class="flex-1">
+                        <h5 class="font-medium text-gray-800 mb-2">
+                            Question ${index + 1}: ${result.question_text}
+                        </h5>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex gap-4">
+                                <div>
+                                    <span class="text-gray-600">Your answer:</span>
+                                    <span class="${statusColor} font-medium">
+                                        ${result.user_answer ? result.user_answer + '. ' + result.choices[result.user_answer] : 'Not answered'}
+                                    </span>
+                                </div>
+                            </div>
+                            ${!isCorrect ? `
+                                <div>
+                                    <span class="text-gray-600">Correct answer:</span>
+                                    <span class="text-green-600 font-medium">
+                                        ${result.correct_answer}. ${result.choices[result.correct_answer]}
+                                    </span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        resultsContainer.innerHTML += resultHTML;
+    });
+}
+
+function retakeQuiz() {
+    // Reset all answers
+    document.querySelectorAll('input[type="radio"]').forEach(input => {
+        input.checked = false;
+    });
+    
+    // Go back to first question
+    showQuestion(1);
+    
+    // Hide results modal
+    document.getElementById('resultsModal').classList.add('hidden');
+    document.getElementById('resultsModal').classList.remove('flex');
+}
+
+function goToQuizzes() {
+    window.location.href = '/quiz';
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    showQuestion(1);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartStudy AI Dashboard{% endblock %}</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body class="min-h-screen bg-gray-50">
+    <!-- Top Navigation -->
+    <nav class="bg-white/95 backdrop-blur-xl border-b border-gray-200/50 h-20 fixed w-full top-0 z-20 shadow-xl shadow-blue-500/10">
+        <div class="h-full px-8 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <a href="{{ url_for('dashboard') }}" class="flex items-center gap-4 hover:scale-105 transition-all duration-300 cursor-pointer group">
+                    <div class="relative">
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-xl shadow-blue-500/25 group-hover:shadow-purple-500/40 transition-all duration-300">
+                            <i data-lucide="brain-circuit" class="w-7 h-7 text-white"></i>
+                        </div>
+                        <div class="absolute -inset-1 bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">SmartStudy AI</h1>
+                        <p class="text-xs text-slate-600 -mt-1 font-medium">Intelligent Learning Platform</p>
+                    </div>
+                </a>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Notification Bell -->
+                <div class="relative group">
+                    <button id="notificationBell" class="relative p-3 text-slate-500 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-all duration-200">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <div id="notificationDot" class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full opacity-0 transition-opacity"></div>
+                    </button>
+                    
+                    <!-- Notification Dropdown -->
+                    <div id="notificationDropdown" class="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                        <div class="p-4">
+                            <h3 class="text-sm font-semibold text-gray-800 mb-3">Notifications</h3>
+                            <div id="notificationList" class="space-y-2">
+                                <div class="text-center py-4 text-gray-500 text-sm">
+                                    <i data-lucide="bell-off" class="w-8 h-8 mx-auto mb-2 text-gray-300"></i>
+                                    <p>No notifications yet</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Profile Dropdown -->
+                <div class="relative group">
+                    <div class="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors cursor-pointer">
+                        <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                            {{ session.user_name[0] if session.user_name else 'U' }}{{ session.user_name.split()[1][0] if session.user_name and session.user_name.split()|length > 1 else '' }}
+                        </div>
+                        <div class="hidden md:block">
+                            <p class="text-sm font-medium text-gray-800">{{ session.user_name.split()[0] if session.user_name else 'User' }}</p>
+                            <p class="text-xs text-gray-500">Student</p>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                    </div>
+                    
+                    <!-- Dropdown Menu -->
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                        <div class="p-2">
+                            <a href="{{ url_for('profile') }}" class="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                                Profile
+                            </a>
+                            <hr class="my-2">
+                            <a href="{{ url_for('logout') }}" class="flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <div class="w-64 bg-slate-900 border-r border-slate-700 h-screen fixed left-0 top-0 pt-20 shadow-lg">
+        <!-- Navigation -->
+        <nav class="px-4 space-y-2 pt-6">
+            <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}" data-screen="home">
+                <div class="nav-icon-wrapper">
+                    <i data-lucide="layout-dashboard" class="nav-lucide-icon"></i>
+                </div>
+                <span class="nav-text">Dashboard</span>
+                <div class="nav-indicator"></div>
+            </a>
+            
+            <a href="{{ url_for('notes') }}" class="nav-item {% if request.endpoint == 'notes' %}active{% endif %}" data-screen="notes">
+                <div class="nav-icon-wrapper">
+                    <i data-lucide="file-text" class="nav-lucide-icon"></i>
+                </div>
+                <span class="nav-text">My Notes</span>
+                <div class="nav-indicator"></div>
+            </a>
+            
+            <a href="{{ url_for('quiz') }}" class="nav-item {% if request.endpoint == 'quiz' %}active{% endif %}" data-screen="quiz">
+                <div class="nav-icon-wrapper">
+                    <i data-lucide="brain-circuit" class="nav-lucide-icon"></i>
+                </div>
+                <span class="nav-text">Quizzes</span>
+                <div class="nav-indicator"></div>
+            </a>
+            
+            <a href="{{ url_for('history') }}" class="nav-item {% if request.endpoint == 'history' %}active{% endif %}" data-screen="history">
+                <div class="nav-icon-wrapper">
+                    <i data-lucide="history" class="nav-lucide-icon"></i>
+                </div>
+                <span class="nav-text">History</span>
+                <div class="nav-indicator"></div>
+            </a>
+            
+            <a href="{{ url_for('statistics') }}" class="nav-item {% if request.endpoint == 'statistics' %}active{% endif %}" data-screen="stats">
+                <div class="nav-icon-wrapper">
+                    <i data-lucide="trending-up" class="nav-lucide-icon"></i>
+                </div>
+                <span class="nav-text">Statistics</span>
+                <div class="nav-indicator"></div>
+            </a>
+        </nav>
+
+
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="fixed top-24 right-4 z-50 space-y-2">
+                {% for category, message in messages %}
+                    <div class="flash-message {{ 'bg-green-100 text-green-800 border-green-200' if category == 'success' else 'bg-red-100 text-red-800 border-red-200' if category == 'error' else 'bg-blue-100 text-blue-800 border-blue-200' }} 
+                                border rounded-lg px-4 py-3 shadow-lg max-w-sm animate-slide-in">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm">
+                                {% if category == 'success' %}✅{% elif category == 'error' %}❌{% else %}ℹ️{% endif %}
+                            </span>
+                            <span class="text-sm font-medium">{{ message }}</span>
+                            <button onclick="this.parentElement.parentElement.remove()" class="ml-auto text-gray-500 hover:text-gray-700">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="ml-64 min-h-screen pt-20">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Auto-hide flash messages after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const flashMessages = document.querySelectorAll('.flash-message');
+            
+            flashMessages.forEach(function(message) {
+                // Auto-hide after 5 seconds
+                setTimeout(function() {
+                    message.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+                    message.style.transform = 'translateX(100%)';
+                    message.style.opacity = '0';
+                    setTimeout(() => message.remove(), 300);
+                }, 5000);
+            });
+        });
+    </script>
+    
+    <style>
+        @keyframes slide-in {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .animate-slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+        
+        .flash-message {
+            transition: all 0.3s ease;
+        }
+        
+        .flash-message:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+
+    <!-- Quiz Ready Modal -->
+    <div id="quizReadyModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="check-circle" class="w-8 h-8 text-white"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Quiz Ready! 🎉</h2>
+                <p class="text-gray-600 mb-6" id="quizReadyMessage">Your quiz has been generated successfully and is ready to take.</p>
+                
+                <div class="flex gap-3">
+                    <button onclick="closeQuizReadyModal()" class="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors font-medium">
+                        Later
+                    </button>
+                    <button id="takeQuizBtn" onclick="goToQuiz()" class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all font-medium">
+                        Take Quiz
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentQuizId = null;
+        let notifications = [];
+        
+        function showQuizReadyModal(quizId, quizTitle) {
+            currentQuizId = quizId;
+            document.getElementById('quizReadyMessage').textContent = 
+                `Your quiz "${quizTitle}" has been generated successfully and is ready to take.`;
+            document.getElementById('quizReadyModal').classList.remove('hidden');
+            
+            // Add to local notifications immediately (fallback)
+            addNotification('Quiz Ready', `Your quiz "${quizTitle}" is ready to take!`, 'quiz_ready', quizId);
+            
+            // Try to refresh from database (will fallback gracefully if table doesn't exist)
+            loadNotifications();
+            
+            // Show notification dot
+            document.getElementById('notificationDot').classList.add('opacity-100');
+        }
+        
+        function closeQuizReadyModal() {
+            document.getElementById('quizReadyModal').classList.add('hidden');
+        }
+        
+        function goToQuiz() {
+            if (currentQuizId) {
+                window.location.href = `/take-quiz/${currentQuizId}`;
+            }
+        }
+        
+        async function loadNotifications() {
+            try {
+                console.log('Loading notifications from database...');
+                const response = await fetch('/api/notifications');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Notifications API response:', data);
+                    
+                    if (data.success) {
+                        notifications = data.notifications;
+                        updateNotificationList();
+                        
+                        // Show notification dot if there are unread notifications
+                        if (data.unread_count > 0) {
+                            document.getElementById('notificationDot').classList.add('opacity-100');
+                        } else {
+                            document.getElementById('notificationDot').classList.remove('opacity-100');
+                        }
+                    } else {
+                        console.error('Failed to load notifications:', data.error);
+                        // Show fallback message in notifications
+                        showNotificationSetupMessage();
+                    }
+                } else {
+                    console.error('API request failed:', response.status);
+                    showNotificationSetupMessage();
+                }
+            } catch (error) {
+                console.error('Error loading notifications:', error);
+                showNotificationSetupMessage();
+            }
+        }
+        
+        function showNotificationSetupMessage() {
+            const notificationList = document.getElementById('notificationList');
+            notificationList.innerHTML = `
+                <div class="text-center py-4 text-gray-500 text-sm">
+                    <i data-lucide="database" class="w-8 h-8 mx-auto mb-2 text-orange-400"></i>
+                    <p class="font-medium text-orange-600">Notifications Setup Required</p>
+                    <p class="text-xs mt-1">Please run the SQL script to enable notifications</p>
+                    <a href="/setup/notifications" class="text-blue-600 text-xs underline mt-1 block">Setup Instructions</a>
+                </div>
+            `;
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+        
+        function addNotification(title, message, type, quizId = null) {
+            // This is now mainly for client-side temporary notifications
+            // Real notifications are stored in database
+            const notification = {
+                id: Date.now(),
+                title,
+                message,
+                type,
+                quiz_id: quizId,
+                created_at: new Date().toISOString(),
+                is_read: false
+            };
+            
+            notifications.unshift(notification);
+            updateNotificationList();
+        }
+        
+        async function markNotificationRead(notificationId) {
+            try {
+                const response = await fetch(`/api/notifications/${notificationId}/read`, {
+                    method: 'PUT'
+                });
+                if (response.ok) {
+                    // Update local notification
+                    const notification = notifications.find(n => n.id === notificationId);
+                    if (notification) {
+                        notification.is_read = true;
+                        updateNotificationList();
+                    }
+                }
+            } catch (error) {
+                console.error('Error marking notification as read:', error);
+            }
+        }
+        
+        async function markAllNotificationsRead() {
+            try {
+                const response = await fetch('/api/notifications/mark-all-read', {
+                    method: 'PUT'
+                });
+                if (response.ok) {
+                    // Update all local notifications
+                    notifications.forEach(n => n.is_read = true);
+                    updateNotificationList();
+                    document.getElementById('notificationDot').classList.remove('opacity-100');
+                }
+            } catch (error) {
+                console.error('Error marking all notifications as read:', error);
+            }
+        }
+        
+        // Make functions globally available
+        window.addNotification = addNotification;
+        window.loadNotifications = loadNotifications;
+        
+        function updateNotificationList() {
+            const notificationList = document.getElementById('notificationList');
+            
+            if (notifications.length === 0) {
+                notificationList.innerHTML = `
+                    <div class="text-center py-4 text-gray-500 text-sm">
+                        <i data-lucide="bell-off" class="w-8 h-8 mx-auto mb-2 text-gray-300"></i>
+                        <p>No notifications yet</p>
+                    </div>
+                `;
+            } else {
+                notificationList.innerHTML = notifications.map(notif => {
+                    const isUnread = !notif.is_read;
+                    const timestamp = new Date(notif.created_at);
+                    const timeString = timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    
+                    return `
+                    <div class="flex items-start gap-3 p-3 ${isUnread ? 'bg-blue-50 border-l-2 border-blue-500' : 'bg-gray-50'} rounded-lg hover:bg-gray-100 transition-colors ${notif.quiz_id ? 'cursor-pointer' : ''}" 
+                         ${notif.quiz_id ? `onclick="handleNotificationClick('${notif.id}', '${notif.quiz_id}')"` : ''}>
+                        <div class="w-8 h-8 ${isUnread ? 'bg-blue-100' : 'bg-gray-100'} rounded-full flex items-center justify-center">
+                            <i data-lucide="${notif.type === 'quiz_ready' ? 'check-circle' : 'bell'}" class="w-4 h-4 ${isUnread ? 'text-blue-600' : 'text-gray-500'}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium ${isUnread ? 'text-gray-900' : 'text-gray-700'}">${notif.title}</p>
+                            <p class="text-xs ${isUnread ? 'text-gray-600' : 'text-gray-500'}">${notif.message}</p>
+                            <p class="text-xs text-gray-400 mt-1">${timeString}</p>
+                        </div>
+                        ${isUnread ? '<div class="w-2 h-2 bg-blue-500 rounded-full"></div>' : ''}
+                    </div>
+                    `;
+                }).join('');
+                
+                // Add "Mark all as read" button if there are unread notifications
+                const hasUnread = notifications.some(n => !n.is_read);
+                if (hasUnread) {
+                    notificationList.innerHTML += `
+                        <div class="pt-2 border-t border-gray-200 mt-2">
+                            <button onclick="markAllNotificationsRead()" class="w-full text-xs text-blue-600 hover:text-blue-800 py-2">
+                                Mark all as read
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Refresh icons
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+        
+        async function handleNotificationClick(notificationId, quizId) {
+            // Mark as read first
+            await markNotificationRead(notificationId);
+            // Then navigate to quiz
+            window.location.href = `/take-quiz/${quizId}`;
+        }
+        
+        function clearNotifications() {
+            notifications = [];
+            updateNotificationList();
+            document.getElementById('notificationDot').classList.remove('opacity-100');
+        }
+        
+        // Notification bell click handler
+        document.getElementById('notificationBell').addEventListener('click', function(e) {
+            e.stopPropagation();
+            // Toggle notification dropdown visibility
+            const dropdown = document.getElementById('notificationDropdown');
+            const isVisible = !dropdown.classList.contains('opacity-0');
+            
+            if (isVisible) {
+                dropdown.classList.add('opacity-0', 'invisible');
+            } else {
+                dropdown.classList.remove('opacity-0', 'invisible');
+                // Load fresh notifications when opened
+                loadNotifications();
+            }
+        });
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('notificationDropdown');
+            const bell = document.getElementById('notificationBell');
+            
+            if (!dropdown.contains(e.target) && !bell.contains(e.target)) {
+                dropdown.classList.add('opacity-0', 'invisible');
+            }
+        });
+        
+        // Load notifications when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadNotifications();
+        });
+    </script>
+</body>
+</html>

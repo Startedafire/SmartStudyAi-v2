@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz History - SmartStudy AI{% endblock %}
+
+{% block content %}
+<div class="p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">📚 Quiz History</h1>
+            <p class="text-gray-600">Review your past quiz attempts and track your progress</p>
+        </div>
+
+        {% if quiz_history %}
+            <!-- Stats Summary -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-blue-50 rounded-xl p-6">
+                    <div class="flex items-center">
+                        <div class="text-3xl text-blue-600 mr-4">🎯</div>
+                        <div>
+                            <div class="text-2xl font-bold text-blue-800">{{ quiz_history|length }}</div>
+                            <div class="text-blue-600 text-sm">Total Attempts</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-green-50 rounded-xl p-6">
+                    <div class="flex items-center">
+                        <div class="text-3xl text-green-600 mr-4">📈</div>
+                        <div>
+                            <div class="text-2xl font-bold text-green-800">
+                                {% set total_score = quiz_history | sum(attribute='score') %}
+                                {% set avg_score = (total_score / quiz_history|length) | round(1) if quiz_history|length > 0 else 0 %}
+                                {{ avg_score }}%
+                            </div>
+                            <div class="text-green-600 text-sm">Average Score</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-purple-50 rounded-xl p-6">
+                    <div class="flex items-center">
+                        <div class="text-3xl text-purple-600 mr-4">🏆</div>
+                        <div>
+                            <div class="text-2xl font-bold text-purple-800">
+                                {% set best_score = quiz_history | max(attribute='score') %}
+                                {{ best_score.score if best_score else 0 }}%
+                            </div>
+                            <div class="text-purple-600 text-sm">Best Score</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz History List -->
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="px-6 py-4 bg-gray-50 border-b">
+                    <h2 class="text-lg font-semibold text-gray-800">Recent Quiz Attempts</h2>
+                </div>
+                
+                <div class="divide-y divide-gray-200">
+                    {% for attempt in quiz_history %}
+                    <div class="p-6 hover:bg-gray-50 transition-colors">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <!-- File Type Icon -->
+                                <div class="text-2xl">
+                                    {% if attempt.file_type == 'image' %}🖼️
+                                    {% elif attempt.file_type == 'pdf' %}📄
+                                    {% else %}📝{% endif %}
+                                </div>
+                                
+                                <!-- Quiz Info -->
+                                <div>
+                                    <h3 class="font-semibold text-gray-800">{{ attempt.quiz_title }}</h3>
+                                    <p class="text-sm text-gray-600">From: {{ attempt.file_name }}</p>
+                                    <p class="text-xs text-gray-500">{{ attempt.formatted_date }}</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Score and Actions -->
+                            <div class="flex items-center gap-4">
+                                <!-- Score Badge -->
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold 
+                                        {% if attempt.score >= 90 %}text-green-600
+                                        {% elif attempt.score >= 70 %}text-blue-600
+                                        {% elif attempt.score >= 50 %}text-yellow-600
+                                        {% else %}text-red-600{% endif %}">
+                                        {{ attempt.score }}%
+                                    </div>
+                                    <div class="text-xs text-gray-500">Score</div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="flex gap-2">
+                                    <a href="/history/{{ attempt.attempt_id }}" 
+                                       class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors text-sm">
+                                        📊 View Details
+                                    </a>
+                                    <a href="/take-quiz/{{ attempt.quiz_id }}" 
+                                       class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors text-sm">
+                                        🔄 Retake
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="bg-white rounded-xl shadow-lg p-12 text-center">
+                <div class="text-6xl mb-4">📚</div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">No Quiz History Yet</h2>
+                <p class="text-gray-600 mb-6">Start taking quizzes to see your history and track your progress!</p>
+                <a href="/quiz" class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600 transition-colors inline-flex items-center gap-2">
+                    🎯 Generate Your First Quiz
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// History page - for viewing past quiz attempts only
+</script>
+{% endblock %}

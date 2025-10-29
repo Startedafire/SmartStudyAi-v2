@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz - SmartStudy AI{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 p-8">
+    <div class="max-w-4xl mx-auto">
+        <!-- Clean Header -->
+        <div class="mb-10">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                    <i data-lucide="brain-circuit" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">Quiz Generator</h1>
+                    <p class="text-gray-600">Create intelligent quizzes from your study materials</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Generation Form -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">Create New Quiz</h2>
+            
+            <form class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Study Material</label>
+                    <select id="fileSelect" name="file_id" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                        <option value="">Choose a file...</option>
+                        {% for file in user_files %}
+                        <option value="{{ file.id }}" 
+                                {% if selected_file and selected_file.id == file.id %}selected{% endif %}>
+                            {{ file.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Quiz Title <span class="text-gray-500">(Optional)</span></label>
+                    <input type="text" name="quiz_title" placeholder="Enter custom quiz title or leave blank for auto-generated" 
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <p class="text-xs text-gray-500 mt-1">Leave empty to auto-generate title from file name</p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Number of Questions</label>
+                    <select name="questions" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="1">1 Question</option>
+                        <option value="5" selected>5 Questions</option>
+                        <option value="10">10 Questions</option>
+                        <option value="15">15 Questions</option>
+                        <option value="20">20 Questions</option>
+                    </select>
+                </div>
+
+
+
+                <button type="button" onclick="generateQuizFromForm()" 
+                        class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-200 font-medium flex items-center justify-center gap-2"
+                        id="generateQuizBtn">
+                    <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+                    <span>Generate Quiz</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Recent Quizzes -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">Your Generated Quizzes</h2>
+            
+            <div class="space-y-4">
+                {% if user_quizzes %}
+                    {% for quiz in user_quizzes %}
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                                {% if quiz.file_type == 'image' %}
+                                    <i data-lucide="image" class="w-5 h-5 text-white"></i>
+                                {% elif quiz.file_type == 'pdf' %}
+                                    <i data-lucide="file-text" class="w-5 h-5 text-white"></i>
+                                {% else %}
+                                    <i data-lucide="file-text" class="w-5 h-5 text-white"></i>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <h3 class="font-medium text-gray-800">{{ quiz.title }}</h3>
+                                <p class="text-sm text-gray-600">
+                                    From: {{ quiz.file_name or 'Unknown file' }}
+                                    {% if quiz.created_at %}
+                                        • Created: {{ quiz.created_at[:10] }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="/take-quiz/{{ quiz.id }}" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors text-sm">Take Quiz</a>
+                            <button onclick="renameQuiz('{{ quiz.id }}', '{{ quiz.title }}')" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 transition-colors text-sm">Rename</button>
+                            <button onclick="deleteQuiz('{{ quiz.id }}', '{{ quiz.title }}')" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition-colors text-sm">Delete</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-12">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="brain-circuit" class="w-8 h-8 text-gray-400"></i>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-600 mb-2">No quizzes yet</h3>
+                        <p class="text-gray-500">Create your first quiz using the form above</p>
+                        <p class="text-sm mt-2">Select a file above and generate your first quiz!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function generateQuizFromForm() {
+    const fileSelect = document.getElementById('fileSelect');
+    const questionSelect = document.querySelector('select[name="questions"]');
+    const titleInput = document.querySelector('input[name="quiz_title"]');
+    
+    const fileId = fileSelect.value;
+    const numQuestions = questionSelect ? questionSelect.value : 10;
+    const customTitle = titleInput ? titleInput.value.trim() : '';
+    
+    if (!fileId) {
+        SmartStudyAI.showNotification('Please select a file to generate quiz from', 'error');
+        return;
+    }
+    
+    // Show loading state
+    const button = document.getElementById('generateQuizBtn');
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Generating Quiz...</span>';
+    button.disabled = true;
+    
+    // Show progress notification
+    SmartStudyAI.showNotification('Generating your quiz, please wait...', 'info');
+    
+    try {
+        const response = await fetch('/api/generate-quiz', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                file_id: fileId,
+                num_questions: parseInt(numQuestions),
+                custom_title: customTitle
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Clear any existing notifications first
+            const existingNotifications = document.querySelectorAll('.fixed.top-24.right-4');
+            existingNotifications.forEach(notif => notif.remove());
+            
+            // Show the quiz ready modal (this replaces the notification)
+            showQuizReadyModal(data.quiz_id, data.quiz_title || 'New Quiz');
+            
+            // Add the new quiz to the list dynamically
+            addNewQuizToList(data.quiz_id, data.quiz_title || 'New Quiz', fileSelect.options[fileSelect.selectedIndex].text);
+        } else {
+            SmartStudyAI.showNotification(data.error || 'Failed to generate quiz', 'error');
+        }
+    } catch (error) {
+        console.error('Error generating quiz:', error);
+        SmartStudyAI.showNotification('Failed to generate quiz. Please try again.', 'error');
+    } finally {
+        // Restore button state
+        button.innerHTML = originalText;
+        button.disabled = false;
+        
+        // Clear any loading notifications
+        const existingNotifications = document.querySelectorAll('.fixed.top-24.right-4');
+        existingNotifications.forEach(notif => {
+            if (notif.textContent.includes('Generating your quiz')) {
+                notif.remove();
+            }
+        });
+        
+        // Refresh icons
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    }
+}
+
+async function renameQuiz(quizId, currentTitle) {
+    const newTitle = prompt('Enter new title for the quiz:', currentTitle);
+    if (newTitle && newTitle.trim() && newTitle.trim() !== currentTitle) {
+        try {
+            const response = await fetch(`/api/quizzes/${quizId}/rename`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ title: newTitle.trim() })
+            });
+            
+            const data = await response.json();
+            if (data.success) {
+                SmartStudyAI.showNotification('Quiz renamed successfully!', 'success');
+                location.reload(); // Reload the page to show updated title
+            } else {
+                SmartStudyAI.showNotification(data.error || 'Failed to rename quiz', 'error');
+            }
+        } catch (error) {
+            console.error('Error renaming quiz:', error);
+            SmartStudyAI.showNotification('Failed to rename quiz', 'error');
+        }
+    }
+}
+
+async function deleteQuiz(quizId, quizTitle) {
+    if (confirm(`Are you sure you want to delete "${quizTitle}"?\n\nThis will delete:\n• The quiz template\n• Quiz questions\n\nYour attempt history and study streaks will be preserved!\n\nThis action cannot be undone.`)) {
+        try {
+            console.log(`Attempting to delete quiz: ${quizId}`);
+            
+            const response = await fetch(`/api/quizzes/${quizId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            console.log(`Delete response status: ${response.status}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('Delete response data:', data);
+            
+            if (data.success) {
+                SmartStudyAI.showNotification('Quiz deleted successfully!', 'success');
+                
+                // Instead of reloading, remove the quiz element from the DOM
+                const quizElement = document.querySelector(`button[onclick*="${quizId}"]`).closest('.flex.items-center.justify-between');
+                if (quizElement) {
+                    quizElement.remove();
+                }
+                
+                // Check if no quizzes left and show "no quizzes" message
+                const remainingQuizzes = document.querySelectorAll('.space-y-4 > .flex.items-center.justify-between');
+                if (remainingQuizzes.length === 0) {
+                    const quizListContainer = document.querySelector('.space-y-4');
+                    quizListContainer.innerHTML = `
+                        <div class="text-center py-12">
+                            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i data-lucide="brain-circuit" class="w-8 h-8 text-gray-400"></i>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-600 mb-2">No quizzes yet</h3>
+                            <p class="text-gray-500">Create your first quiz using the form above</p>
+                            <p class="text-sm mt-2">Select a file above and generate your first quiz!</p>
+                        </div>
+                    `;
+                    if (window.lucide) {
+                        lucide.createIcons();
+                    }
+                }
+            } else {
+                SmartStudyAI.showNotification(data.error || 'Failed to delete quiz', 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting quiz:', error);
+            SmartStudyAI.showNotification(`Failed to delete quiz: ${error.message}`, 'error');
+        }
+    }
+}
+
+function addNewQuizToList(quizId, quizTitle, fileName) {
+    const quizListContainer = document.querySelector('.space-y-4');
+    
+    // Check if "No quizzes yet" message exists and remove it
+    const noQuizzesMessage = quizListContainer.querySelector('.text-center.py-12');
+    if (noQuizzesMessage) {
+        noQuizzesMessage.remove();
+    }
+    
+    // Create new quiz element
+    const newQuizElement = document.createElement('div');
+    newQuizElement.className = 'flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors';
+    newQuizElement.innerHTML = `
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
+                <i data-lucide="file-text" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h3 class="font-medium text-gray-800">${quizTitle}</h3>
+                <p class="text-sm text-gray-600">
+                    From: ${fileName}
+                    • Created: ${new Date().toISOString().slice(0, 10)}
+                </p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <a href="/take-quiz/${quizId}" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors text-sm">Take Quiz</a>
+            <button onclick="renameQuiz('${quizId}', '${quizTitle}')" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600 transition-colors text-sm">Rename</button>
+            <button onclick="deleteQuiz('${quizId}', '${quizTitle}')" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition-colors text-sm">Delete</button>
+        </div>
+    `;
+    
+    // Add new quiz at the top of the list
+    quizListContainer.insertBefore(newQuizElement, quizListContainer.firstChild);
+    
+    // Initialize Lucide icons for the new element
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+}
+</script>
+{% endblock %}
